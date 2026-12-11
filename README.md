@@ -87,20 +87,18 @@ the panel with independent sources.
 
 **Construction.** Each segment's reference was built in three stages:
 
-1. **Candidates** from three sources:
+1. **Candidates and Fusion.** from three sources:
    - `panel_consensus`: truth discovery over the three annotators;
-   - `gemini`: step boundaries proposed by Gemini 3.1 Pro under a written step definition;
+   - `gemini`: step boundaries proposed by Gemini 3.1 Pro under a written step definition in the fusion;
    - `automatic`: change points from three detectors (a Qwen3.5 reading of the
      WhisperX transcript, and DINOv3 and V-JEPA2 visual features), clustered at
      2 s and filtered by Qwen3-Omni.
-2. **Fusion.** GPT-4o watched the segment (frames at 1 fps plus the transcript),
-   treated the candidates as context rather than evidence, and kept the
+   Gemini fused candidates, keep/insert candidates.
+2. **Judge.** GPT-4o watched the segment (frames at 1 fps plus the transcript),
+   treated the candidates as context rather than evidence, and judge the
    boundaries the video supports. Only boundaries at candidate positions are
-   kept; boundaries GPT-4o inserted on its own were dropped.
-3. **Provenance.** Each kept boundary lists, within 2 s, the candidate sources
-   that proposed it (`sources`) and the automatic detectors that fired near it
-   (`signals`: `transcript`, `dinov3`, `vjepa2`).
-4. **Human Verification.** Two additional disjoint annotators verify the fusion results.
+   kept.
+3. **Human Verification.** Two additional disjoint annotators verify the fusion results.
 
 **Reference and masked boundaries.** The `panel_consensus` source is derived
 from the same annotations the methods aggregate. A boundary proposed by the
