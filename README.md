@@ -93,12 +93,13 @@ the panel with independent sources.
    - `automatic`: change points from three detectors (a Qwen3.5 reading of the
      WhisperX transcript, and DINOv3 and V-JEPA2 visual features), clustered at
      2 s and filtered by Qwen3-Omni.
+   
    Gemini fused candidates, keep/insert candidates.
 2. **Judge.** GPT-4o watched the segment (frames at 1 fps plus the transcript),
-   treated the candidates as context rather than evidence, and judge the
+   treated the candidates as context rather than evidence, and judged the
    boundaries the video supports. Only boundaries at candidate positions are
    kept.
-3. **Human Verification.** Two additional disjoint annotators verify the fusion results.
+3. **Human Verification.** Two additional disjoint annotators verify the judge results.
 
 **Reference and masked boundaries.** The `panel_consensus` source is derived
 from the same annotations the methods aggregate. A boundary proposed by the
