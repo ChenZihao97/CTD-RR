@@ -67,8 +67,69 @@ Python ≥ 3.10; NumPy, SciPy and scikit-learn are the only dependencies.
 
 ## Data
 
-The fixed panel ships with the repository under `data/medvid/`: three
-annotators' boundary times and the evaluation reference.
+### Fixed panel (MedVid)
+
+The fixed panel ships with the repository under `data/medvid/`:
+
+| File | Contents |
+|---|---|
+| `annotator_{1,2,3}.json` | Step-boundary times from three trained annotators, 2,904 medical instructional segments |
+| `reference.json` | Evaluation reference for the 2,009 segments all three annotated: `reference` times and `masked` (don't-care) times. Read by `run_medvid.py` |
+| `reference_provenance.json` | The same boundaries, each with the sources that proposed it and the automatic signals that support it |
+
+The annotators followed the rubric in `data/medvid/MedVidQA_data_annotation_guidelines.pdf`.
+
+**Why the reference uses sources outside the panel.** Truth discovery can only
+denoise the boundaries the annotators marked; it cannot recover a boundary that
+all of them missed. A reference built from the annotations alone would reward
+agreement with the panel rather than correctness, so the reference combines
+the panel with independent sources.
+
+**Construction.** Each segment's reference was built in three stages:
+
+1. **Candidates** from three sources:
+   - `panel_consensus`: truth discovery over the three annotators;
+   - `gemini`: step boundaries proposed by Gemini 3.1 Pro under a written step definition;
+   - `automatic`: change points from three detectors (a Qwen3.5 reading of the
+     WhisperX transcript, and DINOv3 and V-JEPA2 visual features), clustered at
+     2 s and filtered by Qwen3-Omni.
+2. **Fusion.** GPT-4o watched the segment (frames at 1 fps plus the transcript),
+   treated the candidates as context rather than evidence, and kept the
+   boundaries the video supports. Only boundaries at candidate positions are
+   kept; boundaries GPT-4o inserted on its own were dropped.
+3. **Provenance.** Each kept boundary lists, within 2 s, the candidate sources
+   that proposed it (`sources`) and the automatic detectors that fired near it
+   (`signals`: `transcript`, `dinov3`, `vjepa2`).
+4. **Human Verification.** Two additional disjoint annotators verify the fusion results.
+
+**Reference and masked boundaries.** The `panel_consensus` source is derived
+from the same annotations the methods aggregate. A boundary proposed by the
+consensus alone, with no supporting signal, therefore has no evidence outside
+the panel; it is **masked**: a prediction within tolerance of it counts as
+neither a true nor a false positive. Every other boundary is a reference target.
+
+| Boundaries | Count |
+|---|---|
+| Proposed by an independent source (`gemini` or `automatic`) | 7,221 |
+| &nbsp;&nbsp;of which also proposed by the panel consensus | 3,934 |
+| Proposed by the panel consensus only, with at least one signal | 1,127 |
+| **Reference targets** | **8,348** |
+| Proposed by the panel consensus only, no signal (masked) | 250 |
+
+The reference is used only for tuning and scoring, never as input to CTD-RR or
+the baselines.
+
+`reference_provenance.json` maps each sample id to its boundaries:
+
+```json
+{"1": {"boundaries": [
+  {"t": 18.0, "sources": ["panel_consensus"], "signals": ["transcript"], "status": "reference"},
+  {"t": 70.0, "sources": ["gemini"], "signals": ["transcript"], "status": "reference"}
+]}}
+```
+
+
+### Anonymous panel (Kinetics-GEBD, GEB+)
 
 The Kinetics-GEBD and GEB+ annotations are third-party releases and are not
 redistributed here. Run `python scripts/download_kinetics.py` for the sources
